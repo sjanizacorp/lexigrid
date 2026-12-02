@@ -19,3 +19,5 @@
 - [Risk Stakeholders and Email Updates](distribution/LexiGrid_Risk_Stakeholders_Email_Guide.pdf)
 - [Upgrade, Backup and Recovery](distribution/LexiGrid_Upgrade_and_Recovery_Guide.pdf)
 - [Compliance Audits and Read-only Identity Evidence](distribution/LexiGrid_Compliance_Audit_Guide.pdf)
+
+- [ServiceNow read-only setup and operation](distribution/LexiGrid_ServiceNow_Read_Only_Guide.pdf)

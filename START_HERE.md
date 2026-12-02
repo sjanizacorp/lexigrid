@@ -89,3 +89,10 @@ Database identities must be explicit and separate from an operator's operating-s
 For a supplied PostgreSQL URL, put the intended account explicitly before `@`, for example `postgresql+psycopg://lexigrid_runtime@db.example.invalid/lexigrid` (supply credentials through the approved configuration or secret mechanism). URLs such as `postgresql:///lexigrid` and URLs with `user` / `username` query overrides are rejected before a connection is attempted. Installation, application startup, maintenance, runtime provisioning, diagnostics and the backup script apply the same check. The operating-system username, PGUSER and database-service defaults cannot supply an omitted identity.
 
 Before upgrading an existing PostgreSQL deployment with an implicit username URL, have the DBA supply the approved dedicated account explicitly. Do not rename roles, reset passwords, replace encryption keys or recreate databases simply to satisfy this setting. Existing explicit connections, original credentials and data are retained. Audit records may still identify the actual OS operator separately from the database role.
+
+
+## Optional ServiceNow read-only integration
+
+Open Integrations and choose Configure connection. The five-step wizard explains the source, field mapping, credentials, schedule and review. Saved connections remain disabled until explicitly activated. Deployment network policy must permit the source. See the [ServiceNow guide](docs/distribution/LexiGrid_ServiceNow_Read_Only_Guide.pdf). All main workspaces include task instructions and illustrative examples.
+
+For an existing client installation, preserve the database, runtime configuration and encryption-provider recovery material before replacing application files. Stop the service, apply `python -m alembic upgrade head` using the schema-owner configuration, restore the restricted runtime configuration and restart. Do not replace an existing database or .env.native with files from this distribution. PostgreSQL production deployments must retain the restricted lexigrid_runtime role; verify deployment diagnostics after the upgrade.

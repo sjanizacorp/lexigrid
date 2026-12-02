@@ -44,7 +44,7 @@ class User(Base):
     oidc_issuer=Column(String(512),nullable=True); oidc_subject=Column(String(512),nullable=True)
     mfa_secret=Column(Text,nullable=True); mfa_pending=Column(Text,nullable=True)
     mfa_last_counter=Column(Integer,nullable=False,default=-1)
-    __table_args__=(UniqueConstraint('tenant_id','email'),)
+    __table_args__=(UniqueConstraint('tenant_id','email'), UniqueConstraint('id','tenant_id',name='uq_users_id_tenant_integrations'))
 class Risk(Base):
     __tablename__='risks'
     id=Column(String(36),primary_key=True,default=uid); tenant_id=Column(String(36),ForeignKey('tenants.id'),nullable=False,index=True)
@@ -914,3 +914,5 @@ from . import risk_history  # noqa: E402,F401 - read-only committed risk revisio
 from . import remediation_review  # noqa: E402,F401 - independent evidence-backed closure
 
 from . import risk_acceptance  # noqa: E402,F401 - independently approved, expiring acceptance
+
+from .integrations import api as integrations_api  # noqa: E402,F401 - optional local previews

@@ -1,4 +1,4 @@
--- Runtime grants for LexiGrid PostgreSQL backups.
+-- Runtime grants for supported LexiGrid database archives.
 -- Executed inside the archive restore transaction.
 DO $$
 DECLARE
@@ -6,9 +6,9 @@ DECLARE
 BEGIN
     IF (SELECT count(*) FROM public.alembic_version) <> 1 OR NOT EXISTS (
         SELECT 1 FROM public.alembic_version
-        WHERE version_num = 'lexigrid_schema'
+        WHERE version_num IN ('lexigrid_schema','lexigrid_integrations')
     ) THEN
-        RAISE EXCEPTION 'Backup schema does not match this LexiGrid release';
+        RAISE EXCEPTION 'Unsupported LexiGrid backup revision; expected a supported LexiGrid schema revision';
     END IF;
 
     IF NOT EXISTS (
@@ -45,17 +45,21 @@ $$;
 
 DO $$
 BEGIN
-    GRANT SELECT, INSERT, UPDATE ON public.workflow_deliveries TO lexigrid_runtime;
-    REVOKE DELETE ON public.workflow_deliveries FROM lexigrid_runtime;
-    IF has_table_privilege('lexigrid_runtime', 'public.workflow_deliveries', 'DELETE') THEN
-        RAISE EXCEPTION 'Runtime role must not delete workflow delivery history';
+    IF EXISTS (SELECT 1 FROM public.alembic_version WHERE version_num IN ('lexigrid_schema','lexigrid_integrations'))
+       AND to_regclass('public.workflow_deliveries') IS NULL THEN
+        RAISE EXCEPTION 'Workflow delivery history is missing from the database archive';
+    END IF;
+    IF to_regclass('public.workflow_deliveries') IS NOT NULL THEN
+        GRANT SELECT, INSERT, UPDATE ON public.workflow_deliveries TO lexigrid_runtime;
+        REVOKE DELETE ON public.workflow_deliveries FROM lexigrid_runtime;
+        IF has_table_privilege('lexigrid_runtime','public.workflow_deliveries','DELETE') THEN
+            RAISE EXCEPTION 'Runtime role must not delete workflow delivery history';
+        END IF;
     END IF;
 END
 $$;
 
 GRANT USAGE ON SCHEMA public TO lexigrid_runtime;
-REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.alembic_version FROM lexigrid_runtime;
-GRANT SELECT ON public.alembic_version TO lexigrid_runtime;
 REVOKE CREATE ON SCHEMA public FROM lexigrid_runtime;
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
@@ -94,6 +98,30 @@ BEGIN
        OR has_table_privilege('lexigrid_runtime', 'public.workflow_decisions', 'UPDATE')
        OR has_table_privilege('lexigrid_runtime', 'public.workflow_decisions', 'DELETE') THEN
         RAISE EXCEPTION 'Restored runtime role has unexpected inherited privileges';
+    END IF;
+END
+$$;
+
+-- Preserve integration isolation and append-only transaction history on recovery.
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM public.alembic_version WHERE version_num='lexigrid_integrations') THEN
+        IF to_regclass('public.integration_connections') IS NULL
+           OR to_regclass('public.integration_jobs') IS NULL
+           OR to_regclass('public.integration_records') IS NULL
+           OR to_regclass('public.integration_transactions') IS NULL THEN
+            RAISE EXCEPTION 'Integration schema is incomplete';
+        END IF;
+        GRANT SELECT ON public.alembic_version TO lexigrid_runtime;
+        REVOKE ALL ON public.integration_connections, public.integration_jobs,
+            public.integration_records, public.integration_transactions FROM lexigrid_runtime;
+        GRANT SELECT, INSERT, UPDATE ON public.integration_connections,
+            public.integration_jobs, public.integration_records TO lexigrid_runtime;
+        GRANT SELECT, INSERT ON public.integration_transactions TO lexigrid_runtime;
+        IF has_table_privilege('lexigrid_runtime','public.integration_transactions','UPDATE')
+           OR has_table_privilege('lexigrid_runtime','public.integration_transactions','DELETE') THEN
+            RAISE EXCEPTION 'Runtime role must not modify integration transaction history';
+        END IF;
     END IF;
 END
 $$;

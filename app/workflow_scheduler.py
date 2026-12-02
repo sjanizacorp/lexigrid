@@ -105,6 +105,13 @@ def main():
         try:
             results = scan_all()
             delivery_results = deliver_all()
+            if os.getenv('LEXIGRID_INTEGRATIONS_WORKER', '0') == '1':
+                from .integrations.worker import scan_all as scan_integrations
+                try:
+                    scan_integrations()
+                except Exception:
+                    # Integration outages must not interrupt workflow delivery.
+                    logger.error('Integration scan failed; inspect integration transaction history')
             logger.info('Workflow scan completed: tenants=%d notifications=%d delivered=%d failed=%d',
                         len(results), sum(r['created'] for r in results.values()),
                         sum(r['delivered'] for r in delivery_results.values()),

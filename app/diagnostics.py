@@ -43,7 +43,7 @@ def inspect_deployment(engine, expected_revision=None):
 
 def main():
     parser=argparse.ArgumentParser(description='LexiGrid read-only deployment diagnostics')
-    parser.add_argument('--expected-revision',default='lexigrid_schema')
+    parser.add_argument('--expected-revision',default='lexigrid_integrations')
     args=parser.parse_args()
     url=os.environ.get('DATABASE_URL')
     if not url: parser.error('DATABASE_URL must be set')
